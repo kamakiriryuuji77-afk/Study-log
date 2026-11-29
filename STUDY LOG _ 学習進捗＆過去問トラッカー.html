@@ -1,0 +1,2449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>STUDY LOG | 学習進捗＆過去問トラッカー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Base styling for crisp mobile-first one-handed ergonomics */
+    html, body {
+      font-family: 'Inter', 'Noto Sans JP', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-pop {
+      animation: popIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .safe-bottom {
+      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-slate-900 selection:text-white">
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-stack" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] pointer-events-none flex flex-col items-center gap-2 w-11/12 max-w-sm"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP HEADER & PRIMARY MODE SWITCHER                                    -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 pt-3 pb-3">
+      <!-- Brand Row + Backup & Primary Action -->
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5 cursor-pointer select-none min-h-[44px]" onclick="navigateToTop()">
+          <div class="w-10 h-10 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-black text-xl tracking-tighter shadow-xs">
+            S
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-base sm:text-lg font-black tracking-tight text-slate-900 leading-none">STUDY LOG</span>
+              <span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-extrabold border border-slate-200">PWA</span>
+            </div>
+            <p class="text-[11px] font-medium text-slate-500 mt-0.5 leading-none">学習進捗＆過去問トラッカー</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="openDataModal()"
+            class="min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-95 transition text-slate-800 text-xs font-bold flex items-center gap-1.5"
+            aria-label="バックアップとデータ管理"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span class="hidden sm:inline">データ管理</span>
+          </button>
+
+          <button
+            type="button"
+            id="top-primary-add-btn"
+            onclick="handlePrimaryAddButton()"
+            class="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xs"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span id="top-primary-add-label">参考書を追加</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Primary Tab Switcher: Reference Books vs Past Exams -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200/80" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          id="tab-books"
+          aria-selected="true"
+          onclick="switchTab('books')"
+          class="min-h-[44px] py-2 px-3 rounded-xl text-xs sm:text-sm font-black transition flex items-center justify-center gap-2 bg-white text-slate-900 shadow-xs"
+        >
+          <span>📚 参考書</span>
+          <span id="count-badge-books" class="px-2 py-0.5 text-[11px] rounded-full bg-slate-900 text-white font-bold">0</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-exams"
+          aria-selected="false"
+          onclick="switchTab('exams')"
+          class="min-h-[44px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900"
+        >
+          <span>📝 過去問</span>
+          <span id="count-badge-exams" class="px-2 py-0.5 text-[11px] rounded-full bg-slate-200 text-slate-700 font-bold">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: REFERENCE BOOKS (📚 参考書)                                   -->
+  <!-- ===================================================================== -->
+  <main id="view-books" class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 pt-5 safe-bottom">
+    <!-- Books List Dashboard -->
+    <div id="books-list-view">
+      <!-- Summary Metrics -->
+      <section class="grid grid-cols-3 gap-2.5 sm:gap-4 mb-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-2xs">
+          <p class="text-[11px] sm:text-xs font-bold text-slate-500">登録参考書</p>
+          <p class="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+            <span id="books-metric-count">0</span><span class="text-xs font-semibold text-slate-400 ml-1">冊</span>
+          </p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-2xs">
+          <p class="text-[11px] sm:text-xs font-bold text-slate-500">現在周回の完了</p>
+          <p class="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+            <span id="books-metric-done">0</span><span class="text-xs font-semibold text-slate-400 ml-1">問</span>
+          </p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-2xs">
+          <p class="text-[11px] sm:text-xs font-bold text-red-600">要復習 (×)</p>
+          <p class="text-xl sm:text-2xl font-black text-red-600 mt-1">
+            <span id="books-metric-review">0</span><span class="text-xs font-semibold text-red-400 ml-1">問</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- Subject Filter Pills -->
+      <div id="subject-filter-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-4"></div>
+
+      <!-- Reference Books Grid -->
+      <div id="books-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </div>
+
+    <!-- Single Reference Book Detail View -->
+    <div id="book-detail-view" class="hidden animate-pop">
+      <!-- Top Navigation & Actions -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <button
+          type="button"
+          onclick="backToBooksList()"
+          class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs sm:text-sm font-bold text-slate-900 active:scale-95 transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>一覧へ戻る</span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="openRangeModal()"
+            class="min-h-[44px] px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs sm:text-sm font-bold text-slate-900 active:scale-95 transition"
+          >
+            範囲一括操作
+          </button>
+          <button
+            type="button"
+            onclick="openEditCurrentBook()"
+            class="min-h-[44px] px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs sm:text-sm font-bold text-slate-800 active:scale-95 transition flex items-center gap-1"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+            <span>編集</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Book Summary, Lap Counter & Overall Memo Card -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 mb-5 shadow-2xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <span id="bdetail-subject-badge" class="px-2.5 py-1 rounded-lg text-xs font-extrabold">教科</span>
+
+          <!-- Lap / Round Controls (- / +) -->
+          <div class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl p-1">
+            <button
+              type="button"
+              onclick="stepDetailBookLap(-1)"
+              class="w-9 h-9 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 font-black text-slate-800 flex items-center justify-center active:scale-90 transition"
+              title="周回数を1減らす"
+              aria-label="周回数を1減らす"
+            >
+              −
+            </button>
+            <span id="bdetail-lap-label" class="px-2.5 text-xs sm:text-sm font-black text-slate-900 min-w-[3.5rem] text-center">1周目</span>
+            <button
+              type="button"
+              onclick="openLapAdvanceModal(appState.currentBookId)"
+              class="w-9 h-9 rounded-lg bg-slate-900 text-white hover:bg-slate-800 font-black flex items-center justify-center active:scale-90 transition"
+              title="次の周回へ進む"
+              aria-label="次の周回へ進む"
+            >
+              ＋
+            </button>
+          </div>
+        </div>
+
+        <h2 id="bdetail-title" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mb-4">参考書名</h2>
+
+        <!-- Completion & Review Progress -->
+        <div class="space-y-2 mb-4">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div class="flex items-baseline gap-2">
+              <span id="bdetail-percent" class="text-2xl sm:text-3xl font-black text-slate-900">0%</span>
+              <span id="bdetail-progress-text" class="text-xs sm:text-sm font-bold text-slate-500">0 / 0問 完了</span>
+            </div>
+            <span class="inline-flex items-center gap-1 text-red-600 bg-red-50 px-2.5 py-1 rounded-lg border border-red-200 text-xs font-extrabold">
+              要復習(×): <span id="bdetail-review-count">0</span>問
+            </span>
+          </div>
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex border border-slate-200">
+            <div id="bdetail-bar-done" class="bg-slate-900 h-full transition-all duration-300" style="width: 0%"></div>
+            <div id="bdetail-bar-review" class="bg-red-600 h-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Lap History Pills -->
+        <div id="bdetail-lap-history-wrap" class="hidden mb-4 pt-3 border-t border-slate-100">
+          <p class="text-[11px] font-bold text-slate-500 mb-1.5">周回記録</p>
+          <div id="bdetail-lap-history-list" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Overall Book Memo Editor (Required content validated on save) -->
+        <div class="pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="bdetail-general-memo" class="text-xs font-bold text-slate-800">
+              全体メモ（学習方針・注意点・目標）<span class="text-red-600 ml-0.5">*</span>
+            </label>
+            <button
+              type="button"
+              onclick="saveDetailGeneralMemo()"
+              class="min-h-[36px] px-3 py-1 rounded-lg bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition text-xs font-bold"
+            >
+              全体メモを保存
+            </button>
+          </div>
+          <textarea
+            id="bdetail-general-memo"
+            rows="2"
+            placeholder="例：1周目は例題中心、2周目は×がついた問題とメモを見直しながら解き直す。"
+            class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-slate-900 transition resize-none"
+          ></textarea>
+          <p id="bdetail-general-memo-error" class="hidden text-xs font-bold text-red-600 mt-1">全体メモを入力してから保存してください。</p>
+        </div>
+      </div>
+
+      <!-- Sub-navigation: Grid vs Review/Noted Problems -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div class="inline-flex p-1 rounded-xl bg-slate-200/80 self-start">
+          <button
+            type="button"
+            id="subtab-grid"
+            onclick="setBookSubView('grid')"
+            class="min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-black bg-white text-slate-900 shadow-2xs transition"
+          >
+            全問題グリッド
+          </button>
+          <button
+            type="button"
+            id="subtab-flagged"
+            onclick="setBookSubView('flagged')"
+            class="min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5"
+          >
+            <span>要復習・メモあり問題</span>
+            <span id="subtab-flagged-badge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-red-600 text-white font-black">0</span>
+          </button>
+        </div>
+
+        <!-- Tap Mode Switch Right Above Grid -->
+        <div id="grid-tapmode-bar" class="inline-flex items-center bg-white border border-slate-300 rounded-xl p-1 text-xs font-bold self-start sm:self-auto shadow-2xs">
+          <button
+            type="button"
+            id="tapmode-cycle"
+            onclick="setTapMode('cycle')"
+            class="min-h-[36px] px-3 py-1 rounded-lg bg-slate-900 text-white transition"
+          >
+            状態切替
+          </button>
+          <button
+            type="button"
+            id="tapmode-note"
+            onclick="setTapMode('note')"
+            class="min-h-[36px] px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition"
+          >
+            メモを開く
+          </button>
+        </div>
+      </div>
+
+      <!-- Grid Filter & Legend -->
+      <div id="grid-toolbar" class="space-y-2.5 mb-4">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button type="button" onclick="setGridFilter('all')" data-gfilter="all" class="gfilter-btn min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition">すべて</button>
+          <button type="button" onclick="setGridFilter('unstarted')" data-gfilter="unstarted" class="gfilter-btn min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-600 transition">未着手</button>
+          <button type="button" onclick="setGridFilter('done')" data-gfilter="done" class="gfilter-btn min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-600 transition">完了 (✓)</button>
+          <button type="button" onclick="setGridFilter('review')" data-gfilter="review" class="gfilter-btn min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-red-600 transition">要復習 (×)</button>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl px-3.5 py-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-slate-600">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded border-2 border-slate-300 bg-white inline-block"></span>未着手</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-slate-900 inline-block"></span>完了 (✓)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-red-600 inline-block"></span>要復習 (×)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-amber-200 inline-block"></span>メモあり（右上のペンで開閉）</span>
+        </div>
+      </div>
+
+      <!-- Problem Tile Grid -->
+      <div id="problem-grid-container" class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-2xs">
+        <div id="problem-grid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2 sm:gap-2.5"></div>
+      </div>
+
+      <!-- Flagged & Noted Problems List -->
+      <div id="flagged-problems-container" class="hidden space-y-3"></div>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: PAST EXAMS (📝 過去問)                                        -->
+  <!-- ===================================================================== -->
+  <main id="view-exams" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 pt-5 safe-bottom">
+    <!-- Past Exams Dashboard -->
+    <div id="exams-list-view">
+      <!-- Summary Metrics -->
+      <section class="grid grid-cols-3 gap-2.5 sm:gap-4 mb-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-2xs">
+          <p class="text-[11px] sm:text-xs font-bold text-slate-500">記録回数</p>
+          <p class="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+            <span id="exams-metric-count">0</span><span class="text-xs font-semibold text-slate-400 ml-1">回</span>
+          </p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-2xs">
+          <p class="text-[11px] sm:text-xs font-bold text-indigo-600">平均得点率</p>
+          <p class="text-xl sm:text-2xl font-black text-indigo-600 mt-1">
+            <span id="exams-metric-avg">0</span><span class="text-xs font-semibold text-indigo-400 ml-0.5">%</span>
+          </p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-2xs">
+          <p class="text-[11px] sm:text-xs font-bold text-red-600">要復習大問 (×)</p>
+          <p class="text-xl sm:text-2xl font-black text-red-600 mt-1">
+            <span id="exams-metric-weak">0</span><span class="text-xs font-semibold text-red-400 ml-1">問</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- University Filter Pills -->
+      <div id="uni-filter-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-4"></div>
+
+      <!-- Past Exams Cards Grid -->
+      <div id="exams-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </div>
+
+    <!-- Single Past Exam Detail View -->
+    <div id="exam-detail-view" class="hidden animate-pop">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <button
+          type="button"
+          onclick="backToExamsList()"
+          class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs sm:text-sm font-bold text-slate-900 active:scale-95 transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>過去問一覧へ</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="openEditCurrentExam()"
+          class="min-h-[44px] px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs sm:text-sm font-bold text-slate-800 active:scale-95 transition flex items-center gap-1.5"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+          </svg>
+          <span>点数・設定を編集</span>
+        </button>
+      </div>
+
+      <!-- Exam Score & Reflection Summary Card -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 mb-5 shadow-2xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="edetail-year-badge" class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold">2026年</span>
+            <span id="edetail-type-badge" class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold">一般前期</span>
+            <span id="edetail-subject-badge" class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold">教科</span>
+          </div>
+        </div>
+
+        <h2 id="edetail-uni-title" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mb-4">大学・学部名</h2>
+
+        <!-- Score Box -->
+        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 mb-4">
+          <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+            <div class="flex items-baseline gap-2">
+              <span id="edetail-score" class="text-3xl font-black text-slate-900">0</span>
+              <span id="edetail-max" class="text-sm font-bold text-slate-500">/ 100点</span>
+              <span id="edetail-rate" class="text-base font-black text-indigo-600 ml-1">(0%)</span>
+            </div>
+            <div id="edetail-deltas" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+          <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+            <div id="edetail-score-bar" class="bg-indigo-600 h-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Reflection Memo Editor (Required content validated on save) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="edetail-memo" class="text-xs font-bold text-slate-800">
+              反省・振り返りメモ<span class="text-red-600 ml-0.5">*</span>
+            </label>
+            <button
+              type="button"
+              onclick="saveDetailExamMemo()"
+              class="min-h-[36px] px-3 py-1 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95 transition text-xs font-bold"
+            >
+              振り返りメモを保存
+            </button>
+          </div>
+          <textarea
+            id="edetail-memo"
+            rows="3"
+            placeholder="例：時間配分、計算ミスや知識抜けの原因、次回に向けたアクションを記録。"
+            class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-600 transition resize-none"
+          ></textarea>
+          <p id="edetail-memo-error" class="hidden text-xs font-bold text-red-600 mt-1">振り返りメモを入力してから保存してください。</p>
+        </div>
+      </div>
+
+      <!-- Big Questions Breakdown -->
+      <div class="mb-3 flex items-center justify-between">
+        <h3 class="text-sm sm:text-base font-black text-slate-900">大問別の出来栄え・ショートメモ</h3>
+        <span class="text-[11px] font-bold text-slate-500">タップで評価を選択</span>
+      </div>
+      <div id="edetail-big-questions" class="space-y-3"></div>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODALS                                                                -->
+  <!-- ===================================================================== -->
+
+  <!-- MODAL A: Add / Edit Reference Book -->
+  <div id="modal-book-form" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-pop max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="bform-heading" class="text-lg font-black text-slate-900">参考書を追加</h3>
+        <button type="button" onclick="closeBookFormModal()" class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center" aria-label="閉じる">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form onsubmit="submitBookForm(event)" novalidate class="space-y-4">
+        <input type="hidden" id="bform-id" />
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">教科 <span class="text-red-600">*</span></label>
+          <div class="flex flex-wrap gap-1.5 mb-2">
+            <button type="button" onclick="pickBookSubject('数学')" class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800">数学</button>
+            <button type="button" onclick="pickBookSubject('物理')" class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800">物理</button>
+            <button type="button" onclick="pickBookSubject('化学')" class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800">化学</button>
+            <button type="button" onclick="pickBookSubject('英語')" class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800">英語</button>
+            <button type="button" onclick="pickBookSubject('国語')" class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800">国語</button>
+            <button type="button" onclick="pickBookSubject('地理')" class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800">地理</button>
+            <button type="button" onclick="pickBookSubject('情報')" class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800">情報</button>
+          </div>
+          <input type="text" id="bform-subject" maxlength="20" placeholder="教科名を入力（例：数学、生物など）" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-slate-900" />
+          <p id="bform-subject-err" class="hidden text-xs font-bold text-red-600 mt-1">教科を入力してください。</p>
+        </div>
+
+        <div>
+          <label for="bform-title" class="block text-xs font-bold text-slate-700 mb-1.5">参考書名 <span class="text-red-600">*</span></label>
+          <input type="text" id="bform-title" maxlength="80" placeholder="例：良問の風 物理" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-slate-900" />
+          <p id="bform-title-err" class="hidden text-xs font-bold text-red-600 mt-1">参考書名を入力してください。</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="bform-total" class="block text-xs font-bold text-slate-700 mb-1.5">総問題数 (1〜500) <span class="text-red-600">*</span></label>
+            <input type="number" id="bform-total" min="1" max="500" value="100" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-slate-900" />
+            <p id="bform-total-err" class="hidden text-xs font-bold text-red-600 mt-1">1〜500の整数を入力してください。</p>
+          </div>
+          <div>
+            <label for="bform-lap" class="block text-xs font-bold text-slate-700 mb-1.5">周回数 <span class="text-red-600">*</span></label>
+            <input type="number" id="bform-lap" min="1" max="99" value="1" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-slate-900" />
+            <p id="bform-lap-err" class="hidden text-xs font-bold text-red-600 mt-1">1以上の数値を入力してください。</p>
+          </div>
+        </div>
+
+        <div>
+          <label for="bform-memo" class="block text-xs font-bold text-slate-700 mb-1.5">全体メモ <span class="text-red-600">*</span></label>
+          <textarea id="bform-memo" rows="2" maxlength="500" placeholder="例：間違えた問題は必ず当日中に解き直す。目標は2周完了。" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-slate-900 resize-none"></textarea>
+          <p id="bform-memo-err" class="hidden text-xs font-bold text-red-600 mt-1">全体メモを入力してください。</p>
+        </div>
+
+        <div id="bform-delete-box" class="hidden pt-2 border-t border-slate-100">
+          <button type="button" onclick="confirmDeleteBook()" class="w-full min-h-[44px] py-2.5 rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold transition">
+            この参考書を削除する
+          </button>
+        </div>
+
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" onclick="closeBookFormModal()" class="flex-1 min-h-[44px] py-3 rounded-xl border border-slate-300 font-bold text-sm text-slate-700 hover:bg-slate-50">キャンセル</button>
+          <button type="submit" class="flex-1 min-h-[44px] py-3 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL B: Advance Lap (+1) Options Modal -->
+  <div id="modal-lap-advance" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-black text-slate-900">次の周回へ進む</h3>
+        <button type="button" onclick="closeLapAdvanceModal()" class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center" aria-label="閉じる">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p id="lap-advance-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+        次の周回へ進みます。問題のチェック状態はどうしますか？
+      </p>
+
+      <div class="space-y-2.5 mb-4">
+        <button type="button" onclick="confirmAdvanceLap(true)" class="w-full text-left p-4 rounded-2xl border-2 border-slate-900 bg-slate-50 hover:bg-slate-100 transition active:scale-[0.99]">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-sm font-black text-slate-900">完了(✓)を未着手に戻し、要復習(×)とメモを残す</span>
+            <span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold shrink-0 ml-2">おすすめ</span>
+          </div>
+          <p class="text-xs text-slate-600">次の周回で全問題を解き直せるよう「完了(✓)」だけリセットし、「要復習(×)」とメモは保持します。</p>
+        </button>
+
+        <button type="button" onclick="confirmAdvanceLap(false)" class="w-full text-left p-4 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 transition active:scale-[0.99]">
+          <div class="text-sm font-black text-slate-900 mb-1">現在の状態をそのまま維持して周回数だけ +1</div>
+          <p class="text-xs text-slate-600">完了(✓)・要復習(×)のチェック状態を変えずに周回ラベルだけを進めます。</p>
+        </button>
+      </div>
+
+      <button type="button" onclick="closeLapAdvanceModal()" class="w-full min-h-[44px] py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">
+        キャンセル
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL C: Problem Note & Status Modal -->
+  <div id="modal-problem-note" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <span id="pnote-badge" class="px-3 py-1 rounded-xl bg-slate-900 text-white font-black text-base">第1問</span>
+          <span id="pnote-book-name" class="text-xs font-bold text-slate-500 truncate max-w-[180px]">参考書名</span>
+        </div>
+        <button type="button" onclick="closeProblemNoteModal()" class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center" aria-label="閉じる">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-slate-700 mb-2">解答ステータス</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" id="pnote-st-unstarted" onclick="selectProblemNoteStatus('unstarted')" class="min-h-[48px] py-2 px-2 rounded-xl border text-xs font-bold transition flex flex-col items-center justify-center gap-1">
+            <span>未着手</span>
+          </button>
+          <button type="button" id="pnote-st-done" onclick="selectProblemNoteStatus('done')" class="min-h-[48px] py-2 px-2 rounded-xl border text-xs font-bold transition flex flex-col items-center justify-center gap-1">
+            <span>完了 (✓)</span>
+          </button>
+          <button type="button" id="pnote-st-review" onclick="selectProblemNoteStatus('review')" class="min-h-[48px] py-2 px-2 rounded-xl border text-xs font-bold transition flex flex-col items-center justify-center gap-1">
+            <span>要復習 (×)</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mb-5">
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="pnote-textarea" class="text-xs font-bold text-slate-800">
+            問題メモ <span class="text-red-600">*</span>
+          </label>
+          <button type="button" onclick="clearExistingProblemNote()" class="text-xs font-bold text-slate-400 hover:text-red-600 transition">
+            メモを削除
+          </button>
+        </div>
+        <textarea
+          id="pnote-textarea"
+          rows="4"
+          maxlength="600"
+          placeholder="例：どこで詰まったか、別解や公式のポイントをメモ（保存時は入力必須）"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 resize-none"
+        ></textarea>
+        <p id="pnote-error" class="hidden text-xs font-bold text-red-600 mt-1">メモ内容を入力してください（削除する場合は「メモを削除」を押してください）。</p>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="pnote-prev-btn" onclick="stepProblemNoteModal(-1)" class="w-11 h-11 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-800 flex items-center justify-center disabled:opacity-30" aria-label="前の問題">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <button type="button" id="pnote-next-btn" onclick="stepProblemNoteModal(1)" class="w-11 h-11 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-800 flex items-center justify-center disabled:opacity-30" aria-label="次の問題">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+        <button type="button" onclick="saveProblemNoteModal()" class="flex-1 min-h-[44px] py-3 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800">
+          メモと状態を保存
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL D: Range Bulk Action Modal -->
+  <div id="modal-range-bulk" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-black text-slate-900">範囲一括操作</h3>
+        <button type="button" onclick="closeRangeModal()" class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center" aria-label="閉じる">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div>
+          <label for="range-start" class="block text-xs font-bold text-slate-700 mb-1">開始番号</label>
+          <input type="number" id="range-start" min="1" value="1" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold" />
+        </div>
+        <div>
+          <label for="range-end" class="block text-xs font-bold text-slate-700 mb-1">終了番号</label>
+          <input type="number" id="range-end" min="1" value="20" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold" />
+        </div>
+      </div>
+
+      <div class="mb-5">
+        <label for="range-status" class="block text-xs font-bold text-slate-700 mb-1.5">一括設定する状態（既存メモは保持）</label>
+        <select id="range-status" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold bg-white">
+          <option value="done">完了 (✓)</option>
+          <option value="review">要復習 (×)</option>
+          <option value="unstarted">未着手</option>
+        </select>
+      </div>
+      <p id="range-error" class="hidden text-xs font-bold text-red-600 mb-3">有効な番号範囲（開始 ≦ 終了）を指定してください。</p>
+
+      <div class="flex gap-2.5">
+        <button type="button" onclick="closeRangeModal()" class="flex-1 min-h-[44px] py-3 rounded-xl border border-slate-300 font-bold text-sm text-slate-700">キャンセル</button>
+        <button type="button" onclick="applyRangeBulk()" class="flex-1 min-h-[44px] py-3 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800">適用する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL E: Add / Edit Past Exam -->
+  <div id="modal-exam-form" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-pop max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="eform-heading" class="text-lg font-black text-slate-900">過去問を記録</h3>
+        <button type="button" onclick="closeExamFormModal()" class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center" aria-label="閉じる">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form onsubmit="submitExamForm(event)" novalidate class="space-y-4">
+        <input type="hidden" id="eform-id" />
+
+        <div>
+          <label for="eform-uni" class="block text-xs font-bold text-slate-700 mb-1.5">大学・学部名 <span class="text-red-600">*</span></label>
+          <input type="text" id="eform-uni" maxlength="60" placeholder="例：東北大学 工学部 / 共通テスト" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-indigo-600" />
+          <p id="eform-uni-err" class="hidden text-xs font-bold text-red-600 mt-1">大学・学部名を入力してください。</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label for="eform-type" class="block text-xs font-bold text-slate-700 mb-1.5">試験区分 <span class="text-red-600">*</span></label>
+            <input type="text" id="eform-type" list="exam-type-options" maxlength="20" value="一般前期" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2.5 text-xs sm:text-sm font-bold focus:outline-none focus:border-indigo-600" />
+            <datalist id="exam-type-options">
+              <option value="一般前期"></option>
+              <option value="一般後期"></option>
+              <option value="共テ"></option>
+              <option value="模試"></option>
+            </datalist>
+            <p id="eform-type-err" class="hidden text-xs font-bold text-red-600 mt-1">必須</p>
+          </div>
+          <div>
+            <label for="eform-year" class="block text-xs font-bold text-slate-700 mb-1.5">年度 <span class="text-red-600">*</span></label>
+            <input type="text" id="eform-year" maxlength="15" value="2026" placeholder="2026" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2.5 text-xs sm:text-sm font-bold focus:outline-none focus:border-indigo-600" />
+            <p id="eform-year-err" class="hidden text-xs font-bold text-red-600 mt-1">必須</p>
+          </div>
+          <div>
+            <label for="eform-subject" class="block text-xs font-bold text-slate-700 mb-1.5">教科 <span class="text-red-600">*</span></label>
+            <input type="text" id="eform-subject" maxlength="20" placeholder="数学" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2.5 text-xs sm:text-sm font-bold focus:outline-none focus:border-indigo-600" />
+            <p id="eform-subject-err" class="hidden text-xs font-bold text-red-600 mt-1">必須</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="eform-score" class="block text-xs font-bold text-slate-700 mb-1.5">自分の得点 <span class="text-red-600">*</span></label>
+            <input type="number" id="eform-score" min="0" max="1000" step="0.5" placeholder="例：132" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-black focus:outline-none focus:border-indigo-600" />
+            <p id="eform-score-err" class="hidden text-xs font-bold text-red-600 mt-1">0以上の得点を入力してください。</p>
+          </div>
+          <div>
+            <label for="eform-max" class="block text-xs font-bold text-slate-700 mb-1.5">満点 <span class="text-red-600">*</span></label>
+            <input type="number" id="eform-max" min="1" max="1000" value="200" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-indigo-600" />
+            <p id="eform-max-err" class="hidden text-xs font-bold text-red-600 mt-1">1以上の満点を入力してください。</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label for="eform-cutoff" class="block text-xs font-bold text-slate-700 mb-1.5">合格最低点</label>
+            <input type="number" id="eform-cutoff" min="0" max="1000" step="0.5" placeholder="任意" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2.5 text-xs sm:text-sm font-medium focus:outline-none focus:border-indigo-600" />
+          </div>
+          <div>
+            <label for="eform-target" class="block text-xs font-bold text-slate-700 mb-1.5">目標点</label>
+            <input type="number" id="eform-target" min="0" max="1000" step="0.5" placeholder="任意" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2.5 text-xs sm:text-sm font-medium focus:outline-none focus:border-indigo-600" />
+          </div>
+          <div>
+            <label for="eform-bigq" class="block text-xs font-bold text-slate-700 mb-1.5">大問数 (1〜12) <span class="text-red-600">*</span></label>
+            <input type="number" id="eform-bigq" min="1" max="12" value="5" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2.5 text-xs sm:text-sm font-bold focus:outline-none focus:border-indigo-600" />
+          </div>
+        </div>
+
+        <div>
+          <label for="eform-memo" class="block text-xs font-bold text-slate-700 mb-1.5">反省・振り返りメモ <span class="text-red-600">*</span></label>
+          <textarea id="eform-memo" rows="2" maxlength="600" placeholder="例：時間配分や失点ポイント、次に意識することを記録。" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-indigo-600 resize-none"></textarea>
+          <p id="eform-memo-err" class="hidden text-xs font-bold text-red-600 mt-1">反省・振り返りメモを入力してください。</p>
+        </div>
+
+        <div id="eform-delete-box" class="hidden pt-2 border-t border-slate-100">
+          <button type="button" onclick="confirmDeleteExam()" class="w-full min-h-[44px] py-2.5 rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold transition">
+            この過去問記録を削除する
+          </button>
+        </div>
+
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" onclick="closeExamFormModal()" class="flex-1 min-h-[44px] py-3 rounded-xl border border-slate-300 font-bold text-sm text-slate-700 hover:bg-slate-50">キャンセル</button>
+          <button type="submit" class="flex-1 min-h-[44px] py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL F: Backup, Restore & Reset Modal -->
+  <div id="modal-data" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-black text-slate-900">データ管理・バックアップ</h3>
+        <button type="button" onclick="closeDataModal()" class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center" aria-label="閉じる">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed mb-4">
+        データはブラウザの localStorage に自動保存されます。JSON書き出し・読み込みや、白紙スタート・サンプル初期化ができます。
+      </p>
+
+      <div class="space-y-2.5">
+        <button type="button" onclick="exportJsonBackup()" class="w-full min-h-[44px] py-3 px-4 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800 flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>JSONバックアップを書き出し</span>
+        </button>
+
+        <label class="w-full min-h-[44px] py-3 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>JSONファイルから復元</span>
+          <input type="file" accept=".json,application/json" onchange="importJsonBackup(event)" class="hidden" />
+        </label>
+
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="askLoadSampleData()" class="min-h-[44px] py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xs transition">
+            サンプル読込
+          </button>
+          <button type="button" onclick="askClearAllData()" class="min-h-[44px] py-2.5 px-3 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs transition">
+            すべて消去（白紙）
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL G: Custom Confirmation Dialog -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl animate-pop">
+      <h3 id="confirm-title" class="text-base font-black text-slate-900 mb-2">確認</h3>
+      <p id="confirm-body" class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-5"></p>
+      <div class="flex gap-2.5">
+        <button type="button" onclick="closeConfirmDialog()" class="flex-1 min-h-[44px] py-2.5 rounded-xl border border-slate-300 font-bold text-xs sm:text-sm text-slate-700 hover:bg-slate-50">キャンセル</button>
+        <button type="button" id="confirm-exec-btn" class="flex-1 min-h-[44px] py-2.5 rounded-xl bg-red-600 text-white font-bold text-xs sm:text-sm hover:bg-red-700">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * STUDY LOG - Standalone Japanese Reference Book & Past Exam Tracker
+     * Persistent storage via localStorage + JSON backup/restore.
+     */
+    const STORAGE_KEY = 'study_log_tracker_v2';
+
+    const DEFAULT_SUBJECTS = ['数学', '物理', '化学', '英語', '国語', '地理', '情報'];
+
+    const SUBJECT_PILL_STYLES = {
+      '数学': 'bg-blue-50 text-blue-700 border border-blue-200',
+      '物理': 'bg-indigo-50 text-indigo-700 border border-indigo-200',
+      '化学': 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+      '英語': 'bg-amber-50 text-amber-800 border border-amber-200',
+      '国語': 'bg-rose-50 text-rose-700 border border-rose-200',
+      '地理': 'bg-teal-50 text-teal-700 border border-teal-200',
+      '情報': 'bg-cyan-50 text-cyan-800 border border-cyan-200',
+    };
+
+    function getSubjectBadgeClass(subject) {
+      return SUBJECT_PILL_STYLES[subject] || 'bg-slate-100 text-slate-800 border border-slate-200';
+    }
+
+    function createSampleState() {
+      return {
+        books: [
+          {
+            id: 'b-101',
+            subject: '数学',
+            title: '数学I・A 基礎問題精講',
+            totalQuestions: 60,
+            lap: 2,
+            lapHistory: ['1周目完了: 2026/11/04'],
+            generalMemo: '2周目は×がついた問題と重要例題を優先して解き直す。',
+            questions: {
+              4: { status: 'review', memo: '2次関数の頂点と場合分けの境界線（x=a）の等号処理を忘れた。' },
+              17: { status: 'review', memo: '三角比の相互関係からsinθの符号を決めるとき、第2象限の確認が必要。' },
+              25: { status: 'done', memo: '確率の積事象・和事象の排反条件を整理できた。' }
+            }
+          },
+          {
+            id: 'b-102',
+            subject: '英語',
+            title: '速読英熟語',
+            totalQuestions: 50,
+            lap: 1,
+            lapHistory: [],
+            generalMemo: 'シャドーイングと熟語の意味・例文セットで1日10章ずつ進める。',
+            questions: {
+              9: { status: 'review', memo: 'account for の文脈別の意味（説明する・占める）を即答できるようにする。' }
+            }
+          }
+        ],
+        exams: [
+          {
+            id: 'e-201',
+            university: '名古屋大学 理学部',
+            examType: '一般前期',
+            year: '2026',
+            subject: '数学',
+            score: 118,
+            maxScore: 200,
+            passingCutoff: 110,
+            targetScore: 130,
+            memo: '大問1・2で完答できたのは収穫。大問3の後半で計算ミスをして時間を浪費したため、途中の検算を習慣化する。',
+            bigQuestions: [
+              { num: 1, status: 'circle', memo: '複素数平面。完答。' },
+              { num: 2, status: 'circle', memo: 'ベクトルと空間図形。完答。' },
+              { num: 3, status: 'triangle', memo: '積分と極限。途中で符号ミスして時間切れ。' },
+              { num: 4, status: 'cross', memo: '確率漸化式。漸化式の立て方が曖昧なので要復習。' }
+            ]
+          },
+          {
+            id: 'e-202',
+            university: '共通テスト',
+            examType: '共テ',
+            year: '2026',
+            subject: '情報I',
+            score: 84,
+            maxScore: 100,
+            passingCutoff: null,
+            targetScore: 90,
+            memo: 'プログラミングトレースは正確だったが、データ活用のグラフ読み取りで選択肢を絞りきれなかった。',
+            bigQuestions: [
+              { num: 1, status: 'circle', memo: '情報社会と問題解決。' },
+              { num: 2, status: 'triangle', memo: '情報通信ネットワークとデータ活用。' },
+              { num: 3, status: 'circle', memo: 'アルゴリズムとプログラミング。' },
+              { num: 4, status: 'cross', memo: 'データの活用（分散・相関係数）の応用問題。' }
+            ]
+          }
+        ]
+      };
+    }
+
+    const state = {
+      activeTab: 'books', // 'books' | 'exams'
+      books: [],
+      exams: [],
+      // Books view state
+      selectedSubject: 'すべて',
+      currentBookId: null,
+      bookSubView: 'grid', // 'grid' | 'flagged'
+      tapMode: 'cycle', // 'cycle' | 'note'
+      gridFilter: 'all', // 'all' | 'unstarted' | 'done' | 'review'
+      // Problem note modal state
+      activeQuestionNum: null,
+      tempQuestionStatus: 'unstarted',
+      // Lap advance modal target
+      pendingLapBookId: null,
+      // Exams view state
+      selectedUniversity: 'すべて',
+      currentExamId: null,
+      // Confirm callback
+      pendingConfirmFn: null
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const sample = createSampleState();
+          state.books = sample.books;
+          state.exams = sample.exams;
+          saveState();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        state.books = Array.isArray(parsed.books) ? parsed.books : [];
+        state.exams = Array.isArray(parsed.exams) ? parsed.exams : [];
+      } catch (err) {
+        console.error('Failed to load state:', err);
+        const sample = createSampleState();
+        state.books = sample.books;
+        state.exams = sample.exams;
+        showToast('保存データの読み込みに失敗したため初期データを使用します', 'error');
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          books: state.books,
+          exams: state.exams
+        }));
+      } catch (err) {
+        console.error('Failed to save state:', err);
+        showToast('ブラウザへの保存に失敗しました', 'error');
+      }
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, variant = 'info') {
+      const stack = document.getElementById('toast-stack');
+      if (!stack) return;
+      const el = document.createElement('div');
+      const bg = variant === 'error' ? 'bg-red-600 text-white' : 'bg-slate-900 text-white';
+      el.className = `${bg} px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold shadow-lg animate-pop text-center`;
+      el.textContent = message;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 2200);
+    }
+
+    function openConfirmDialog(title, body, onExec) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-body').textContent = body;
+      state.pendingConfirmFn = onExec;
+      const execBtn = document.getElementById('confirm-exec-btn');
+      execBtn.onclick = () => {
+        const fn = state.pendingConfirmFn;
+        closeConfirmDialog();
+        if (typeof fn === 'function') fn();
+      };
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+
+    function closeConfirmDialog() {
+      state.pendingConfirmFn = null;
+      document.getElementById('modal-confirm').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // TOP NAVIGATION & MODE SWITCHING
+    // =========================================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      state.currentBookId = null;
+      state.currentExamId = null;
+
+      const tabBooks = document.getElementById('tab-books');
+      const tabExams = document.getElementById('tab-exams');
+      const viewBooks = document.getElementById('view-books');
+      const viewExams = document.getElementById('view-exams');
+      const addBtn = document.getElementById('top-primary-add-btn');
+      const addLabel = document.getElementById('top-primary-add-label');
+
+      if (tabName === 'books') {
+        tabBooks.className = 'min-h-[44px] py-2 px-3 rounded-xl text-xs sm:text-sm font-black transition flex items-center justify-center gap-2 bg-white text-slate-900 shadow-xs';
+        tabBooks.setAttribute('aria-selected', 'true');
+        tabExams.className = 'min-h-[44px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
+        tabExams.setAttribute('aria-selected', 'false');
+
+        viewBooks.classList.remove('hidden');
+        viewExams.classList.add('hidden');
+        document.getElementById('books-list-view').classList.remove('hidden');
+        document.getElementById('book-detail-view').classList.add('hidden');
+
+        addBtn.className = 'min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xs';
+        addLabel.textContent = '参考書を追加';
+      } else {
+        tabExams.className = 'min-h-[44px] py-2 px-3 rounded-xl text-xs sm:text-sm font-black transition flex items-center justify-center gap-2 bg-white text-indigo-700 shadow-xs';
+        tabExams.setAttribute('aria-selected', 'true');
+        tabBooks.className = 'min-h-[44px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
+        tabBooks.setAttribute('aria-selected', 'false');
+
+        viewExams.classList.remove('hidden');
+        viewBooks.classList.add('hidden');
+        document.getElementById('exams-list-view').classList.remove('hidden');
+        document.getElementById('exam-detail-view').classList.add('hidden');
+
+        addBtn.className = 'min-h-[44px] px-3.5 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95 transition text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xs';
+        addLabel.textContent = '過去問を記録';
+      }
+
+      renderApp();
+    }
+
+    function navigateToTop() {
+      switchTab(state.activeTab);
+    }
+
+    function handlePrimaryAddButton() {
+      if (state.activeTab === 'books') {
+        openBookFormModal();
+      } else {
+        openExamFormModal();
+      }
+    }
+
+    function renderApp() {
+      document.getElementById('count-badge-books').textContent = state.books.length;
+      document.getElementById('count-badge-exams').textContent = state.exams.length;
+
+      if (state.activeTab === 'books') {
+        if (state.currentBookId) {
+          renderBookDetail();
+        } else {
+          renderBooksDashboard();
+        }
+      } else {
+        if (state.currentExamId) {
+          renderExamDetail();
+        } else {
+          renderExamsDashboard();
+        }
+      }
+    }
+
+    // =========================================================================
+    // REFERENCE BOOKS ("参考書") LOGIC
+    // =========================================================================
+    function getBookMetrics(book) {
+      let done = 0;
+      let review = 0;
+      let noted = 0;
+      for (let i = 1; i <= book.totalQuestions; i++) {
+        const q = book.questions?.[i];
+        if (!q) continue;
+        if (q.status === 'done') done++;
+        if (q.status === 'review') review++;
+        if (q.memo && q.memo.trim() !== '') noted++;
+      }
+      const percent = book.totalQuestions > 0 ? Math.round((done / book.totalQuestions) * 100) : 0;
+      return { done, review, noted, percent };
+    }
+
+    function renderBooksDashboard() {
+      let sumDone = 0;
+      let sumReview = 0;
+      state.books.forEach((b) => {
+        const m = getBookMetrics(b);
+        sumDone += m.done;
+        sumReview += m.review;
+      });
+
+      document.getElementById('books-metric-count').textContent = state.books.length;
+      document.getElementById('books-metric-done').textContent = sumDone;
+      document.getElementById('books-metric-review').textContent = sumReview;
+
+      // Subject filter pills
+      const pillSet = new Set(['すべて', ...DEFAULT_SUBJECTS]);
+      state.books.forEach((b) => pillSet.add(b.subject));
+      if (!pillSet.has(state.selectedSubject)) state.selectedSubject = 'すべて';
+
+      const pillsEl = document.getElementById('subject-filter-pills');
+      pillsEl.innerHTML = '';
+      pillSet.forEach((subj) => {
+        const count = subj === 'すべて'
+          ? state.books.length
+          : state.books.filter((b) => b.subject === subj).length;
+        if (subj !== 'すべて' && !DEFAULT_SUBJECTS.includes(subj) && count === 0) return;
+
+        const active = state.selectedSubject === subj;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
+          active
+            ? 'bg-slate-900 text-white shadow-2xs'
+            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+        }`;
+        btn.innerHTML = `<span>${escapeHtml(subj)}</span><span class="text-[11px] ${active ? 'text-slate-300' : 'text-slate-400'}">${count}</span>`;
+        btn.onclick = () => {
+          state.selectedSubject = subj;
+          renderBooksDashboard();
+        };
+        pillsEl.appendChild(btn);
+      });
+
+      const filteredBooks = state.selectedSubject === 'すべて'
+        ? state.books
+        : state.books.filter((b) => b.subject === state.selectedSubject);
+
+      const gridEl = document.getElementById('books-grid');
+      gridEl.innerHTML = '';
+
+      if (filteredBooks.length === 0) {
+        gridEl.innerHTML = `
+          <div class="col-span-full bg-white border border-dashed border-slate-300 rounded-3xl p-10 text-center">
+            <p class="text-sm font-bold text-slate-800 mb-1">該当する参考書がありません</p>
+            <p class="text-xs text-slate-500 mb-4">右上の「参考書を追加」から問題集や単語帳を登録できます。</p>
+            <button type="button" onclick="openBookFormModal()" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">
+              ＋ 参考書を追加する
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      filteredBooks.forEach((book) => {
+        const m = getBookMetrics(book);
+        const doneWidth = book.totalQuestions > 0 ? (m.done / book.totalQuestions) * 100 : 0;
+        const reviewWidth = book.totalQuestions > 0 ? (m.review / book.totalQuestions) * 100 : 0;
+        const lap = book.lap || 1;
+
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-slate-200 hover:border-slate-400 rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-md transition cursor-pointer flex flex-col justify-between group';
+        card.onclick = () => openBookDetail(book.id);
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold ${getSubjectBadgeClass(book.subject)}">${escapeHtml(book.subject)}</span>
+                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-black bg-slate-900 text-white">${lap}周目</span>
+              </div>
+
+              <!-- Quick Lap - / + Buttons -->
+              <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                <button
+                  type="button"
+                  onclick="quickStepCardLap('${book.id}', -1)"
+                  class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-200 text-slate-800 font-black text-sm flex items-center justify-center active:scale-90"
+                  aria-label="周回数を1減らす"
+                >−</button>
+                <button
+                  type="button"
+                  onclick="openLapAdvanceModal('${book.id}')"
+                  class="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-700 text-white font-black text-sm flex items-center justify-center active:scale-90"
+                  aria-label="次の周回へ進む"
+                >＋</button>
+              </div>
+            </div>
+
+            <h3 class="text-base sm:text-lg font-black text-slate-900 group-hover:text-slate-700 transition line-clamp-2 mb-2">
+              ${escapeHtml(book.title)}
+            </h3>
+
+            <p class="text-xs text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 line-clamp-2 mb-3">
+              ${escapeHtml(book.generalMemo || '')}
+            </p>
+
+            <div class="flex flex-wrap items-center gap-1.5 mb-3">
+              ${m.review > 0 ? `<span class="px-2 py-0.5 rounded-md bg-red-50 text-red-600 border border-red-200 text-[11px] font-extrabold">要復習(×) ${m.review}問</span>` : ''}
+              ${m.noted > 0 ? `<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">問題メモ ${m.noted}件</span>` : ''}
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <div class="flex items-baseline justify-between mb-1.5">
+              <span class="text-lg font-black text-slate-900">${m.percent}<span class="text-xs font-bold ml-0.5">%</span></span>
+              <span class="text-xs font-bold text-slate-500">${m.done} / ${book.totalQuestions}問 完了</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex border border-slate-200">
+              <div class="bg-slate-900 h-full transition-all duration-300" style="width: ${doneWidth}%"></div>
+              <div class="bg-red-600 h-full transition-all duration-300" style="width: ${reviewWidth}%"></div>
+            </div>
+          </div>
+        `;
+        gridEl.appendChild(card);
+      });
+    }
+
+    function openBookDetail(bookId) {
+      state.currentBookId = bookId;
+      state.bookSubView = 'grid';
+      state.gridFilter = 'all';
+      document.getElementById('books-list-view').classList.add('hidden');
+      document.getElementById('book-detail-view').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderBookDetail();
+    }
+
+    function backToBooksList() {
+      state.currentBookId = null;
+      document.getElementById('book-detail-view').classList.add('hidden');
+      document.getElementById('books-list-view').classList.remove('hidden');
+      renderBooksDashboard();
+    }
+
+    function renderBookDetail() {
+      const book = state.books.find((b) => b.id === state.currentBookId);
+      if (!book) return backToBooksList();
+
+      const m = getBookMetrics(book);
+      const subjEl = document.getElementById('bdetail-subject-badge');
+      subjEl.textContent = book.subject;
+      subjEl.className = `px-2.5 py-1 rounded-lg text-xs font-extrabold ${getSubjectBadgeClass(book.subject)}`;
+
+      document.getElementById('bdetail-lap-label').textContent = `${book.lap || 1}周目`;
+      document.getElementById('bdetail-title').textContent = book.title;
+      document.getElementById('bdetail-percent').textContent = `${m.percent}%`;
+      document.getElementById('bdetail-progress-text').textContent = `${m.done} / ${book.totalQuestions}問 完了`;
+      document.getElementById('bdetail-review-count').textContent = m.review;
+
+      const doneWidth = book.totalQuestions > 0 ? (m.done / book.totalQuestions) * 100 : 0;
+      const reviewWidth = book.totalQuestions > 0 ? (m.review / book.totalQuestions) * 100 : 0;
+      document.getElementById('bdetail-bar-done').style.width = `${doneWidth}%`;
+      document.getElementById('bdetail-bar-review').style.width = `${reviewWidth}%`;
+
+      const histWrap = document.getElementById('bdetail-lap-history-wrap');
+      const histList = document.getElementById('bdetail-lap-history-list');
+      if (Array.isArray(book.lapHistory) && book.lapHistory.length > 0) {
+        histWrap.classList.remove('hidden');
+        histList.innerHTML = book.lapHistory
+          .map((item) => `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold">${escapeHtml(item)}</span>`)
+          .join('');
+      } else {
+        histWrap.classList.add('hidden');
+      }
+
+      const memoInput = document.getElementById('bdetail-general-memo');
+      memoInput.value = book.generalMemo || '';
+      document.getElementById('bdetail-general-memo-error').classList.add('hidden');
+
+      // Subview tabs
+      const flaggedCount = getFlaggedOrNotedQuestions(book).length;
+      document.getElementById('subtab-flagged-badge').textContent = flaggedCount;
+
+      const gridTab = document.getElementById('subtab-grid');
+      const flaggedTab = document.getElementById('subtab-flagged');
+      const tapBar = document.getElementById('grid-tapmode-bar');
+      const toolbar = document.getElementById('grid-toolbar');
+      const gridContainer = document.getElementById('problem-grid-container');
+      const flaggedContainer = document.getElementById('flagged-problems-container');
+
+      if (state.bookSubView === 'grid') {
+        gridTab.className = 'min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-black bg-white text-slate-900 shadow-2xs transition';
+        flaggedTab.className = 'min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+        tapBar.classList.remove('hidden');
+        toolbar.classList.remove('hidden');
+        gridContainer.classList.remove('hidden');
+        flaggedContainer.classList.add('hidden');
+        syncTapModeButtons();
+        syncGridFilterButtons();
+        renderQuestionGrid(book);
+      } else {
+        flaggedTab.className = 'min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-black bg-white text-slate-900 shadow-2xs transition flex items-center gap-1.5';
+        gridTab.className = 'min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+        tapBar.classList.add('hidden');
+        toolbar.classList.add('hidden');
+        gridContainer.classList.add('hidden');
+        flaggedContainer.classList.remove('hidden');
+        renderFlaggedQuestions(book);
+      }
+    }
+
+    function saveDetailGeneralMemo() {
+      const book = state.books.find((b) => b.id === state.currentBookId);
+      if (!book) return;
+      const val = document.getElementById('bdetail-general-memo').value.trim();
+      const errEl = document.getElementById('bdetail-general-memo-error');
+      if (!val) {
+        errEl.classList.remove('hidden');
+        document.getElementById('bdetail-general-memo').focus();
+        return;
+      }
+      errEl.classList.add('hidden');
+      book.generalMemo = val;
+      saveState();
+      showToast('全体メモを保存しました');
+    }
+
+    function setBookSubView(sub) {
+      state.bookSubView = sub;
+      renderBookDetail();
+    }
+
+    function setTapMode(mode) {
+      state.tapMode = mode;
+      syncTapModeButtons();
+      showToast(mode === 'note' ? 'タップでメモ画面を開きます' : 'タップで状態を切替えます');
+    }
+
+    function syncTapModeButtons() {
+      const cycleBtn = document.getElementById('tapmode-cycle');
+      const noteBtn = document.getElementById('tapmode-note');
+      if (state.tapMode === 'cycle') {
+        cycleBtn.className = 'min-h-[36px] px-3 py-1 rounded-lg bg-slate-900 text-white transition';
+        noteBtn.className = 'min-h-[36px] px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      } else {
+        noteBtn.className = 'min-h-[36px] px-3 py-1 rounded-lg bg-amber-400 text-slate-950 font-black transition';
+        cycleBtn.className = 'min-h-[36px] px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      }
+    }
+
+    function setGridFilter(filter) {
+      state.gridFilter = filter;
+      syncGridFilterButtons();
+      const book = state.books.find((b) => b.id === state.currentBookId);
+      if (book) renderQuestionGrid(book);
+    }
+
+    function syncGridFilterButtons() {
+      document.querySelectorAll('.gfilter-btn').forEach((btn) => {
+        const match = btn.dataset.gfilter === state.gridFilter;
+        if (match) {
+          btn.className = 'gfilter-btn min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition';
+        } else {
+          const isReview = btn.dataset.gfilter === 'review';
+          btn.className = `gfilter-btn min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 ${isReview ? 'text-red-600' : 'text-slate-600'} transition`;
+        }
+      });
+    }
+
+    function renderQuestionGrid(book) {
+      const gridEl = document.getElementById('problem-grid');
+      gridEl.innerHTML = '';
+      let visibleCount = 0;
+
+      for (let qNum = 1; qNum <= book.totalQuestions; qNum++) {
+        const qData = book.questions?.[qNum] || { status: 'unstarted', memo: '' };
+        const status = qData.status || 'unstarted';
+        const hasMemo = Boolean(qData.memo && qData.memo.trim() !== '');
+
+        if (state.gridFilter !== 'all' && status !== state.gridFilter) continue;
+        visibleCount++;
+
+        const cell = document.createElement('div');
+        cell.className = 'relative aspect-square select-none';
+
+        let tileCls = 'bg-white border-2 border-slate-200 text-slate-900 hover:border-slate-400';
+        let subMark = '';
+        if (status === 'done') {
+          tileCls = 'bg-slate-900 border-2 border-slate-900 text-white';
+          subMark = '<span class="text-[9px] font-black leading-none mt-0.5 text-emerald-400">✓</span>';
+        } else if (status === 'review') {
+          tileCls = 'bg-red-600 border-2 border-red-600 text-white';
+          subMark = '<span class="text-[9px] font-black leading-none mt-0.5 text-white">×</span>';
+        }
+
+        cell.innerHTML = `
+          <button
+            type="button"
+            class="q-main-btn w-full h-full rounded-xl font-black text-xs sm:text-sm flex flex-col items-center justify-center transition active:scale-90 ${tileCls}"
+            aria-label="第${qNum}問"
+          >
+            <span>${qNum}</span>
+            ${subMark}
+          </button>
+          <button
+            type="button"
+            class="q-note-btn absolute -top-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center transition active:scale-90 ${
+              hasMemo
+                ? 'bg-amber-400 text-slate-950 ring-2 ring-white shadow-xs'
+                : 'bg-slate-100 text-slate-500 hover:bg-slate-200 border border-slate-200'
+            }"
+            title="第${qNum}問のメモを開く"
+            aria-label="第${qNum}問のメモを開く"
+          >
+            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+            </svg>
+          </button>
+        `;
+
+        const mainBtn = cell.querySelector('.q-main-btn');
+        mainBtn.onclick = () => {
+          if (state.tapMode === 'note') {
+            openProblemNoteModal(qNum);
+          } else {
+            cycleQuestionStatus(qNum);
+          }
+        };
+
+        cell.querySelector('.q-note-btn').onclick = (e) => {
+          e.stopPropagation();
+          openProblemNoteModal(qNum);
+        };
+
+        gridEl.appendChild(cell);
+      }
+
+      if (visibleCount === 0) {
+        gridEl.innerHTML = `<div class="col-span-full py-10 text-center text-xs font-bold text-slate-400">条件に一致する問題がありません</div>`;
+      }
+    }
+
+    function cycleQuestionStatus(qNum) {
+      const book = state.books.find((b) => b.id === state.currentBookId);
+      if (!book) return;
+      if (!book.questions) book.questions = {};
+      const current = book.questions[qNum] || { status: 'unstarted', memo: '' };
+      const order = { unstarted: 'done', done: 'review', review: 'unstarted' };
+      book.questions[qNum] = {
+        status: order[current.status] || 'done',
+        memo: current.memo || ''
+      };
+      saveState();
+      renderBookDetail();
+    }
+
+    function getFlaggedOrNotedQuestions(book) {
+      const list = [];
+      for (let i = 1; i <= book.totalQuestions; i++) {
+        const q = book.questions?.[i];
+        const hasMemo = Boolean(q && q.memo && q.memo.trim() !== '');
+        const isReview = Boolean(q && q.status === 'review');
+        if (hasMemo || isReview) {
+          list.push({
+            num: i,
+            status: q.status || 'unstarted',
+            memo: q.memo || ''
+          });
+        }
+      }
+      return list;
+    }
+
+    function renderFlaggedQuestions(book) {
+      const container = document.getElementById('flagged-problems-container');
+      container.innerHTML = '';
+      const items = getFlaggedOrNotedQuestions(book);
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center">
+            <p class="text-sm font-bold text-slate-700 mb-1">要復習(×)やメモが登録された問題はありません</p>
+            <p class="text-xs text-slate-500">グリッドで問題を「要復習(×)」にするか、右上のペンボタンからメモを残しましょう。</p>
+          </div>
+        `;
+        return;
+      }
+
+      items.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs';
+
+        const statusBadge = item.status === 'review'
+          ? '<span class="px-2 py-0.5 rounded-md bg-red-600 text-white text-[11px] font-extrabold">要復習 (×)</span>'
+          : item.status === 'done'
+            ? '<span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-bold">完了 (✓)</span>'
+            : '<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold">未着手</span>';
+
+        card.innerHTML = `
+          <div class="space-y-1.5 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-black text-slate-900">第 ${item.num} 問</span>
+              ${statusBadge}
+            </div>
+            ${item.memo.trim() !== ''
+              ? `<p class="text-xs sm:text-sm text-slate-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-relaxed whitespace-pre-wrap">${escapeHtml(item.memo)}</p>`
+              : `<p class="text-xs text-slate-400 italic">メモ未記入</p>`
+            }
+          </div>
+          <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+            ${item.status === 'review' ? `
+              <button type="button" onclick="markReviewAsDone(${item.num})" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold transition">
+                完了 (✓) にする
+              </button>
+            ` : ''}
+            <button type="button" onclick="openProblemNoteModal(${item.num})" class="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-800 transition">
+              メモ編集
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function markReviewAsDone(qNum) {
+      const book = state.books.find((b) => b.id === state.currentBookId);
+      if (!book || !book.questions?.[qNum]) return;
+      book.questions[qNum].status = 'done';
+      saveState();
+      renderBookDetail();
+      showToast(`第${qNum}問を「完了 (✓)」にしました`);
+    }
+
+    // =========================================================================
+    // LAP / ROUND COUNTER HANDLERS
+    // =========================================================================
+    function openLapAdvanceModal(bookId) {
+      const book = state.books.find((b) => b.id === bookId);
+      if (!book) return;
+      state.pendingLapBookId = bookId;
+      const curLap = book.lap || 1;
+      document.getElementById('lap-advance-desc').textContent =
+        `「${book.title}」の ${curLap}周目 を終えて ${curLap + 1}周目 へ進みます。完了(✓)マークの扱いを指定してください。`;
+      document.getElementById('modal-lap-advance').classList.remove('hidden');
+    }
+
+    function closeLapAdvanceModal() {
+      state.pendingLapBookId = null;
+      document.getElementById('modal-lap-advance').classList.add('hidden');
+    }
+
+    function confirmAdvanceLap(resetDoneToUnstarted) {
+      const book = state.books.find((b) => b.id === state.pendingLapBookId);
+      if (!book) return;
+      const curLap = book.lap || 1;
+      const dateStr = new Date().toLocaleDateString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit' });
+      if (!Array.isArray(book.lapHistory)) book.lapHistory = [];
+      book.lapHistory.push(`${curLap}周目記録: ${dateStr}`);
+      book.lap = curLap + 1;
+
+      if (resetDoneToUnstarted && book.questions) {
+        Object.keys(book.questions).forEach((key) => {
+          if (book.questions[key]?.status === 'done') {
+            book.questions[key].status = 'unstarted';
+          }
+        });
+      }
+
+      saveState();
+      closeLapAdvanceModal();
+      renderApp();
+      showToast(`${book.lap}周目へ進みました`);
+    }
+
+    function quickStepCardLap(bookId, delta) {
+      const book = state.books.find((b) => b.id === bookId);
+      if (!book) return;
+      const next = (book.lap || 1) + delta;
+      if (next < 1) {
+        showToast('周回数は1未満にできません', 'error');
+        return;
+      }
+      book.lap = next;
+      saveState();
+      renderBooksDashboard();
+      showToast(`${next}周目に変更しました`);
+    }
+
+    function stepDetailBookLap(delta) {
+      const book = state.books.find((b) => b.id === state.currentBookId);
+      if (!book) return;
+      const next = (book.lap || 1) + delta;
+      if (next < 1) {
+        showToast('周回数は1未満にできません', 'error');
+        return;
+      }
+      book.lap = next;
+      saveState();
+      renderBookDetail();
+      showToast(`${next}周目に変更しました`);
+    }
+
+    // =========================================================================
+    // PROBLEM NOTE MODAL & RANGE BULK MODAL
+    // =========================================================================
+    function openProblemNoteModal(qNum) {
+      const book = state.books.find((b) => b.id === state.currentBookId);
+      if (!book) return;
+      state.activeQuestionNum = qNum;
+      const qData = book.questions?.[qNum] || { status: 'unstarted', memo: '' };
+      state.tempQuestionStatus = qData.status || 'unstarted';
+
+      document.getElementById('pnote-badge').textContent = `第${qNum}問`;
+      document.getElementById('pnote-book-name').textContent = book.title;
+      document.getElementById('pnote-textarea').value = qData.memo || '';
+      document.getElementById('pnote-error').classList.add('hidden');
+      document.getElementById('pnote-prev-btn').disabled = qNum <= 1;
+      document.getElementById('pnote-next-btn').disabled = qNum >= book.totalQuestions;
+
+      refreshProblemNoteStatusUI();
+      document.getElementById('modal-problem-note').classList.remove('hidden');
+    }
+
+    function closeProblemNoteModal() {
+      state.activeQuestionNum = null;
+      document.getElementById('modal-problem-note').classList.add('hidden');
+    }
+
+    function selectProblemNoteStatus(st) {
+      state.tempQuestionStatus = st;
+      refreshProblemNoteStatusUI();
+    }
+
+    function refreshProblemNoteStatusUI() {
+      ['unstarted', 'done', 'review'].forEach((st) => {
+        const btn = document.getElementById(`pnote-st-${st}`);
+        if (st === state.tempQuestionStatus) {
+          if (st === 'review') {
+            btn.className = 'min-h-[48px] py-2 px-2 rounded-xl border-2 border-red-600 bg-red-50 text-red-700 text-xs font-black transition flex flex-col items-center justify-center gap-1';
+          } else {
+            btn.className = 'min-h-[48px] py-2 px-2 rounded-xl border-2 border-slate-900 bg-slate-100 text-slate-900 text-xs font-black transition flex flex-col items-center justify-center gap-1';
+          }
+        } else {
+          btn.className = 'min-h-[48px] py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-500 text-xs font-bold hover:bg-slate-50 transition flex flex-col items-center justify-center gap-1';
+        }
+      });
+    }
+
+    function validateAndPersistProblemNote(requireNonEmptyMemo) {
+      const book = state.books.find((b) => b.id === state.currentBookId);
+      if (!book || !state.activeQuestionNum) return false;
+      const memoText = document.getElementById('pnote-textarea').value.trim();
+      const errEl = document.getElementById('pnote-error');
+
+      if (requireNonEmptyMemo && !memoText) {
+        errEl.classList.remove('hidden');
+        document.getElementById('pnote-textarea').focus();
+        return false;
+      }
+
+      errEl.classList.add('hidden');
+      if (!book.questions) book.questions = {};
+      book.questions[state.activeQuestionNum] = {
+        status: state.tempQuestionStatus,
+        memo: memoText
+      };
+      saveState();
+      return true;
+    }
+
+    function saveProblemNoteModal() {
+      if (!validateAndPersistProblemNote(true)) return;
+      closeProblemNoteModal();
+      renderBookDetail();
+      showToast('問題メモと状態を保存しました');
+    }
+
+    function clearExistingProblemNote() {
+      const book = state.books.find((b) => b.id === state.currentBookId);
+      if (!book || !state.activeQuestionNum) return;
+      document.getElementById('pnote-textarea').value = '';
+      document.getElementById('pnote-error').classList.add('hidden');
+      if (!book.questions) book.questions = {};
+      book.questions[state.activeQuestionNum] = {
+        status: state.tempQuestionStatus,
+        memo: ''
+      };
+      saveState();
+      renderBookDetail();
+      showToast('メモを削除しました');
+    }
+
+    function stepProblemNoteModal(delta) {
+      const book = state.books.find((b) => b.id === state.currentBookId);
+      if (!book || !state.activeQuestionNum) return;
+      const targetNum = state.activeQuestionNum + delta;
+      if (targetNum < 1 || targetNum > book.totalQuestions) return;
+
+      // Save if user typed a memo; allow stepping even if empty
+      const typed = document.getElementById('pnote-textarea').value.trim();
+      if (typed) {
+        if (!validateAndPersistProblemNote(true)) return;
+      } else {
+        if (!book.questions) book.questions = {};
+        const prevMemo = book.questions[state.activeQuestionNum]?.memo || '';
+        book.questions[state.activeQuestionNum] = {
+          status: state.tempQuestionStatus,
+          memo: prevMemo
+        };
+        saveState();
+      }
+
+      renderBookDetail();
+      openProblemNoteModal(targetNum);
+    }
+
+    function openRangeModal() {
+      const book = state.books.find((b) => b.id === state.currentBookId);
+      if (!book) return;
+      document.getElementById('range-start').value = 1;
+      document.getElementById('range-start').max = book.totalQuestions;
+      document.getElementById('range-end').value = Math.min(20, book.totalQuestions);
+      document.getElementById('range-end').max = book.totalQuestions;
+      document.getElementById('range-error').classList.add('hidden');
+      document.getElementById('modal-range-bulk').classList.remove('hidden');
+    }
+
+    function closeRangeModal() {
+      document.getElementById('modal-range-bulk').classList.add('hidden');
+    }
+
+    function applyRangeBulk() {
+      const book = state.books.find((b) => b.id === state.currentBookId);
+      if (!book) return;
+      const start = parseInt(document.getElementById('range-start').value, 10);
+      const end = parseInt(document.getElementById('range-end').value, 10);
+      const nextStatus = document.getElementById('range-status').value;
+      const errEl = document.getElementById('range-error');
+
+      if (isNaN(start) || isNaN(end) || start < 1 || end > book.totalQuestions || start > end) {
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      if (!book.questions) book.questions = {};
+      for (let i = start; i <= end; i++) {
+        const existingMemo = book.questions[i]?.memo || '';
+        book.questions[i] = { status: nextStatus, memo: existingMemo };
+      }
+
+      saveState();
+      closeRangeModal();
+      renderBookDetail();
+      showToast(`第${start}〜${end}問を一括更新しました`);
+    }
+
+    // =========================================================================
+    // BOOK ADD / EDIT MODAL
+    // =========================================================================
+    function openBookFormModal(existingBook = null) {
+      ['bform-subject-err', 'bform-title-err', 'bform-total-err', 'bform-lap-err', 'bform-memo-err'].forEach((id) => {
+        document.getElementById(id).classList.add('hidden');
+      });
+
+      const delBox = document.getElementById('bform-delete-box');
+      if (existingBook) {
+        document.getElementById('bform-heading').textContent = '参考書を編集';
+        document.getElementById('bform-id').value = existingBook.id;
+        document.getElementById('bform-subject').value = existingBook.subject;
+        document.getElementById('bform-title').value = existingBook.title;
+        document.getElementById('bform-total').value = existingBook.totalQuestions;
+        document.getElementById('bform-lap').value = existingBook.lap || 1;
+        document.getElementById('bform-memo').value = existingBook.generalMemo || '';
+        delBox.classList.remove('hidden');
+      } else {
+        document.getElementById('bform-heading').textContent = '参考書を追加';
+        document.getElementById('bform-id').value = '';
+        document.getElementById('bform-subject').value = state.selectedSubject !== 'すべて' ? state.selectedSubject : '';
+        document.getElementById('bform-title').value = '';
+        document.getElementById('bform-total').value = 100;
+        document.getElementById('bform-lap').value = 1;
+        document.getElementById('bform-memo').value = '';
+        delBox.classList.add('hidden');
+      }
+
+      document.getElementById('modal-book-form').classList.remove('hidden');
+    }
+
+    function openEditCurrentBook() {
+      const book = state.books.find((b) => b.id === state.currentBookId);
+      if (book) openBookFormModal(book);
+    }
+
+    function closeBookFormModal() {
+      document.getElementById('modal-book-form').classList.add('hidden');
+    }
+
+    function pickBookSubject(subj) {
+      document.getElementById('bform-subject').value = subj;
+      document.getElementById('bform-subject-err').classList.add('hidden');
+    }
+
+    function submitBookForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('bform-id').value;
+      const subject = document.getElementById('bform-subject').value.trim();
+      const title = document.getElementById('bform-title').value.trim();
+      const totalQuestions = parseInt(document.getElementById('bform-total').value, 10);
+      const lap = parseInt(document.getElementById('bform-lap').value, 10);
+      const generalMemo = document.getElementById('bform-memo').value.trim();
+
+      let valid = true;
+      if (!subject) {
+        document.getElementById('bform-subject-err').classList.remove('hidden');
+        valid = false;
+      } else {
+        document.getElementById('bform-subject-err').classList.add('hidden');
+      }
+
+      if (!title) {
+        document.getElementById('bform-title-err').classList.remove('hidden');
+        valid = false;
+      } else {
+        document.getElementById('bform-title-err').classList.add('hidden');
+      }
+
+      if (isNaN(totalQuestions) || totalQuestions < 1 || totalQuestions > 500) {
+        document.getElementById('bform-total-err').classList.remove('hidden');
+        valid = false;
+      } else {
+        document.getElementById('bform-total-err').classList.add('hidden');
+      }
+
+      if (isNaN(lap) || lap < 1 || lap > 99) {
+        document.getElementById('bform-lap-err').classList.remove('hidden');
+        valid = false;
+      } else {
+        document.getElementById('bform-lap-err').classList.add('hidden');
+      }
+
+      if (!generalMemo) {
+        document.getElementById('bform-memo-err').classList.remove('hidden');
+        valid = false;
+      } else {
+        document.getElementById('bform-memo-err').classList.add('hidden');
+      }
+
+      if (!valid) return;
+
+      if (id) {
+        const target = state.books.find((b) => b.id === id);
+        if (target) {
+          target.subject = subject;
+          target.title = title;
+          target.totalQuestions = totalQuestions;
+          target.lap = lap;
+          target.generalMemo = generalMemo;
+          saveState();
+          closeBookFormModal();
+          renderApp();
+          showToast('参考書を更新しました');
+        }
+      } else {
+        state.books.unshift({
+          id: 'b-' + Date.now(),
+          subject,
+          title,
+          totalQuestions,
+          lap,
+          lapHistory: [],
+          generalMemo,
+          questions: {}
+        });
+        saveState();
+        closeBookFormModal();
+        renderApp();
+        showToast('参考書を追加しました');
+      }
+    }
+
+    function confirmDeleteBook() {
+      const book = state.books.find((b) => b.id === state.currentBookId);
+      if (!book) return;
+      openConfirmDialog(
+        '参考書の削除',
+        `「${book.title}」の進捗とメモを完全に削除しますか？`,
+        () => {
+          state.books = state.books.filter((b) => b.id !== state.currentBookId);
+          saveState();
+          closeBookFormModal();
+          backToBooksList();
+          renderApp();
+          showToast('参考書を削除しました');
+        }
+      );
+    }
+
+    // =========================================================================
+    // PAST EXAMS ("過去問") LOGIC
+    // =========================================================================
+    function renderExamsDashboard() {
+      const total = state.exams.length;
+      let rateTotal = 0;
+      let crossTotal = 0;
+
+      state.exams.forEach((ex) => {
+        const pct = ex.maxScore > 0 ? (ex.score / ex.maxScore) * 100 : 0;
+        rateTotal += pct;
+        (ex.bigQuestions || []).forEach((bq) => {
+          if (bq.status === 'cross') crossTotal++;
+        });
+      });
+
+      const avgPct = total > 0 ? Math.round((rateTotal / total) * 10) / 10 : 0;
+      document.getElementById('exams-metric-count').textContent = total;
+      document.getElementById('exams-metric-avg').textContent = avgPct;
+      document.getElementById('exams-metric-weak').textContent = crossTotal;
+
+      // University filter pills
+      const uniSet = new Set(['すべて']);
+      state.exams.forEach((ex) => uniSet.add(ex.university));
+      if (!uniSet.has(state.selectedUniversity)) state.selectedUniversity = 'すべて';
+
+      const pillsEl = document.getElementById('uni-filter-pills');
+      pillsEl.innerHTML = '';
+      uniSet.forEach((uni) => {
+        const count = uni === 'すべて'
+          ? total
+          : state.exams.filter((e) => e.university === uni).length;
+        const active = state.selectedUniversity === uni;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
+          active
+            ? 'bg-indigo-600 text-white shadow-2xs'
+            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+        }`;
+        btn.innerHTML = `<span>${escapeHtml(uni)}</span><span class="text-[11px] ${active ? 'text-indigo-200' : 'text-slate-400'}">${count}</span>`;
+        btn.onclick = () => {
+          state.selectedUniversity = uni;
+          renderExamsDashboard();
+        };
+        pillsEl.appendChild(btn);
+      });
+
+      const filtered = state.selectedUniversity === 'すべて'
+        ? state.exams
+        : state.exams.filter((e) => e.university === state.selectedUniversity);
+
+      const gridEl = document.getElementById('exams-grid');
+      gridEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        gridEl.innerHTML = `
+          <div class="col-span-full bg-white border border-dashed border-slate-300 rounded-3xl p-10 text-center">
+            <p class="text-sm font-bold text-slate-800 mb-1">該当する過去問記録がありません</p>
+            <p class="text-xs text-slate-500 mb-4">右上の「過去問を記録」から得点や大問ごとの出来栄えを記録しましょう。</p>
+            <button type="button" onclick="openExamFormModal()" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition">
+              ＋ 過去問を記録する
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach((ex) => {
+        const pct = ex.maxScore > 0 ? Math.round((ex.score / ex.maxScore) * 1000) / 10 : 0;
+        const barW = Math.min(100, Math.max(0, pct));
+
+        let cutoffBadge = '';
+        if (ex.passingCutoff !== null && ex.passingCutoff !== undefined && ex.passingCutoff !== '' && !isNaN(ex.passingCutoff)) {
+          const diff = Math.round((ex.score - Number(ex.passingCutoff)) * 10) / 10;
+          cutoffBadge = diff >= 0
+            ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">最低点比 +${diff}点</span>`
+            : `<span class="px-2 py-0.5 rounded-md bg-red-50 text-red-600 border border-red-200 text-[11px] font-extrabold">最低点比 ${diff}点</span>`;
+        }
+
+        const bqPills = (ex.bigQuestions || []).map((bq) => {
+          const sym = bq.status === 'circle' ? '◯' : bq.status === 'triangle' ? '△' : bq.status === 'cross' ? '×' : '-';
+          const cls = bq.status === 'circle'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : bq.status === 'triangle'
+              ? 'bg-amber-50 text-amber-800 border-amber-200'
+              : bq.status === 'cross'
+                ? 'bg-red-50 text-red-600 border-red-200 font-black'
+                : 'bg-slate-50 text-slate-400 border-slate-200';
+          return `<span class="px-1.5 py-0.5 rounded border text-[11px] font-bold ${cls}">第${bq.num}問:${sym}</span>`;
+        }).join('');
+
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-slate-200 hover:border-indigo-400 rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-md transition cursor-pointer flex flex-col justify-between group';
+        card.onclick = () => openExamDetail(ex.id);
+
+        card.innerHTML = `
+          <div>
+            <div class="flex flex-wrap items-center gap-1.5 mb-2">
+              <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">${escapeHtml(ex.year)}年</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold">${escapeHtml(ex.examType || '一般')}</span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold ${getSubjectBadgeClass(ex.subject)}">${escapeHtml(ex.subject)}</span>
+            </div>
+
+            <h3 class="text-base sm:text-lg font-black text-slate-900 group-hover:text-indigo-700 transition mb-2">
+              ${escapeHtml(ex.university)}
+            </h3>
+
+            ${cutoffBadge ? `<div class="mb-2.5">${cutoffBadge}</div>` : ''}
+
+            <div class="flex flex-wrap gap-1 mb-3">${bqPills}</div>
+
+            <p class="text-xs text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 line-clamp-2 mb-3">
+              ${escapeHtml(ex.memo || '')}
+            </p>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100">
+            <div class="flex items-baseline justify-between mb-1.5">
+              <div>
+                <span class="text-xl font-black text-slate-900">${ex.score}</span>
+                <span class="text-xs font-bold text-slate-500"> / ${ex.maxScore}点</span>
+              </div>
+              <span class="text-sm font-black text-indigo-600">${pct}%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="bg-indigo-600 h-full transition-all duration-300" style="width: ${barW}%"></div>
+            </div>
+          </div>
+        `;
+        gridEl.appendChild(card);
+      });
+    }
+
+    function openExamDetail(examId) {
+      state.currentExamId = examId;
+      document.getElementById('exams-list-view').classList.add('hidden');
+      document.getElementById('exam-detail-view').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderExamDetail();
+    }
+
+    function backToExamsList() {
+      state.currentExamId = null;
+      document.getElementById('exam-detail-view').classList.add('hidden');
+      document.getElementById('exams-list-view').classList.remove('hidden');
+      renderExamsDashboard();
+    }
+
+    function renderExamDetail() {
+      const ex = state.exams.find((e) => e.id === state.currentExamId);
+      if (!ex) return backToExamsList();
+
+      document.getElementById('edetail-year-badge').textContent = `${ex.year}年`;
+      document.getElementById('edetail-type-badge').textContent = ex.examType || '一般';
+      const subjEl = document.getElementById('edetail-subject-badge');
+      subjEl.textContent = ex.subject;
+      subjEl.className = `px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${getSubjectBadgeClass(ex.subject)}`;
+
+      document.getElementById('edetail-uni-title').textContent = ex.university;
+
+      const pct = ex.maxScore > 0 ? Math.round((ex.score / ex.maxScore) * 1000) / 10 : 0;
+      document.getElementById('edetail-score').textContent = ex.score;
+      document.getElementById('edetail-max').textContent = `/ ${ex.maxScore}点`;
+      document.getElementById('edetail-rate').textContent = `(${pct}%)`;
+      document.getElementById('edetail-score-bar').style.width = `${Math.min(100, Math.max(0, pct))}%`;
+
+      const deltasEl = document.getElementById('edetail-deltas');
+      deltasEl.innerHTML = '';
+      if (ex.passingCutoff !== null && ex.passingCutoff !== undefined && ex.passingCutoff !== '' && !isNaN(ex.passingCutoff)) {
+        const diff = Math.round((ex.score - Number(ex.passingCutoff)) * 10) / 10;
+        const badge = document.createElement('span');
+        badge.className = diff >= 0
+          ? 'px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold'
+          : 'px-2.5 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 text-xs font-extrabold';
+        badge.textContent = `合格最低点(${ex.passingCutoff})比: ${diff >= 0 ? '+' : ''}${diff}点`;
+        deltasEl.appendChild(badge);
+      }
+      if (ex.targetScore !== null && ex.targetScore !== undefined && ex.targetScore !== '' && !isNaN(ex.targetScore)) {
+        const tDiff = Math.round((ex.score - Number(ex.targetScore)) * 10) / 10;
+        const badge = document.createElement('span');
+        badge.className = tDiff >= 0
+          ? 'px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold'
+          : 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold';
+        badge.textContent = `目標(${ex.targetScore})比: ${tDiff >= 0 ? '+' : ''}${tDiff}点`;
+        deltasEl.appendChild(badge);
+      }
+
+      document.getElementById('edetail-memo').value = ex.memo || '';
+      document.getElementById('edetail-memo-error').classList.add('hidden');
+
+      const bqContainer = document.getElementById('edetail-big-questions');
+      bqContainer.innerHTML = '';
+      (ex.bigQuestions || []).forEach((bq, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs';
+
+        const options = [
+          { key: 'none', label: '未入力', active: 'bg-slate-800 text-white border-slate-800' },
+          { key: 'circle', label: '◯ 完答', active: 'bg-emerald-600 text-white border-emerald-600' },
+          { key: 'triangle', label: '△ 部分点', active: 'bg-amber-400 text-slate-950 border-amber-400 font-black' },
+          { key: 'cross', label: '× 要復習', active: 'bg-red-600 text-white border-red-600' }
+        ];
+
+        const btnsHtml = options.map((opt) => {
+          const isSelected = (bq.status || 'none') === opt.key;
+          return `
+            <button
+              type="button"
+              onclick="setBigQuestionStatus(${idx}, '${opt.key}')"
+              class="min-h-[38px] px-2.5 py-1 rounded-xl border text-xs font-bold transition active:scale-95 ${
+                isSelected ? opt.active : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+              }"
+            >${opt.label}</button>
+          `;
+        }).join('');
+
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span class="text-sm font-black text-slate-900">第 ${bq.num} 問</span>
+            <div class="flex flex-wrap items-center gap-1.5">${btnsHtml}</div>
+          </div>
+          <input
+            type="text"
+            value="${escapeHtml(bq.memo || '')}"
+            oninput="updateBigQuestionMemo(${idx}, this.value)"
+            placeholder="第${bq.num}問のショートメモ（単元・ミス原因・復習内容）"
+            class="w-full min-h-[42px] rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-600 transition"
+          />
+        `;
+        bqContainer.appendChild(card);
+      });
+    }
+
+    function saveDetailExamMemo() {
+      const ex = state.exams.find((e) => e.id === state.currentExamId);
+      if (!ex) return;
+      const val = document.getElementById('edetail-memo').value.trim();
+      const errEl = document.getElementById('edetail-memo-error');
+      if (!val) {
+        errEl.classList.remove('hidden');
+        document.getElementById('edetail-memo').focus();
+        return;
+      }
+      errEl.classList.add('hidden');
+      ex.memo = val;
+      saveState();
+      showToast('振り返りメモを保存しました');
+    }
+
+    function setBigQuestionStatus(idx, status) {
+      const ex = state.exams.find((e) => e.id === state.currentExamId);
+      if (!ex || !ex.bigQuestions?.[idx]) return;
+      ex.bigQuestions[idx].status = status;
+      saveState();
+      renderExamDetail();
+    }
+
+    function updateBigQuestionMemo(idx, text) {
+      const ex = state.exams.find((e) => e.id === state.currentExamId);
+      if (!ex || !ex.bigQuestions?.[idx]) return;
+      ex.bigQuestions[idx].memo = text;
+      saveState();
+    }
+
+    // =========================================================================
+    // PAST EXAM ADD / EDIT MODAL
+    // =========================================================================
+    function openExamFormModal(existingExam = null) {
+      ['eform-uni-err', 'eform-type-err', 'eform-year-err', 'eform-subject-err', 'eform-score-err', 'eform-max-err', 'eform-memo-err'].forEach((id) => {
+        document.getElementById(id).classList.add('hidden');
+      });
+
+      const delBox = document.getElementById('eform-delete-box');
+      if (existingExam) {
+        document.getElementById('eform-heading').textContent = '過去問記録を編集';
+        document.getElementById('eform-id').value = existingExam.id;
+        document.getElementById('eform-uni').value = existingExam.university;
+        document.getElementById('eform-type').value = existingExam.examType || '一般前期';
+        document.getElementById('eform-year').value = existingExam.year;
+        document.getElementById('eform-subject').value = existingExam.subject;
+        document.getElementById('eform-score').value = existingExam.score;
+        document.getElementById('eform-max').value = existingExam.maxScore;
+        document.getElementById('eform-cutoff').value = existingExam.passingCutoff ?? '';
+        document.getElementById('eform-target').value = existingExam.targetScore ?? '';
+        document.getElementById('eform-bigq').value = (existingExam.bigQuestions || []).length || 5;
+        document.getElementById('eform-memo').value = existingExam.memo || '';
+        delBox.classList.remove('hidden');
+      } else {
+        document.getElementById('eform-heading').textContent = '過去問を記録';
+        document.getElementById('eform-id').value = '';
+        document.getElementById('eform-uni').value = state.selectedUniversity !== 'すべて' ? state.selectedUniversity : '';
+        document.getElementById('eform-type').value = '一般前期';
+        document.getElementById('eform-year').value = '2026';
+        document.getElementById('eform-subject').value = '';
+        document.getElementById('eform-score').value = '';
+        document.getElementById('eform-max').value = 200;
+        document.getElementById('eform-cutoff').value = '';
+        document.getElementById('eform-target').value = '';
+        document.getElementById('eform-bigq').value = 5;
+        document.getElementById('eform-memo').value = '';
+        delBox.classList.add('hidden');
+      }
+
+      document.getElementById('modal-exam-form').classList.remove('hidden');
+    }
+
+    function openEditCurrentExam() {
+      const ex = state.exams.find((e) => e.id === state.currentExamId);
+      if (ex) openExamFormModal(ex);
+    }
+
+    function closeExamFormModal() {
+      document.getElementById('modal-exam-form').classList.add('hidden');
+    }
+
+    function submitExamForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('eform-id').value;
+      const university = document.getElementById('eform-uni').value.trim();
+      const examType = document.getElementById('eform-type').value.trim();
+      const year = document.getElementById('eform-year').value.trim();
+      const subject = document.getElementById('eform-subject').value.trim();
+      const score = parseFloat(document.getElementById('eform-score').value);
+      const maxScore = parseFloat(document.getElementById('eform-max').value);
+      const cutoffRaw = document.getElementById('eform-cutoff').value.trim();
+      const targetRaw = document.getElementById('eform-target').value.trim();
+      const bigQCount = Math.min(12, Math.max(1, parseInt(document.getElementById('eform-bigq').value, 10) || 5));
+      const memo = document.getElementById('eform-memo').value.trim();
+
+      let valid = true;
+      const toggleErr = (elId, cond) => {
+        const el = document.getElementById(elId);
+        if (cond) {
+          el.classList.remove('hidden');
+          valid = false;
+        } else {
+          el.classList.add('hidden');
+        }
+      };
+
+      toggleErr('eform-uni-err', !university);
+      toggleErr('eform-type-err', !examType);
+      toggleErr('eform-year-err', !year);
+      toggleErr('eform-subject-err', !subject);
+      toggleErr('eform-score-err', isNaN(score) || score < 0);
+      toggleErr('eform-max-err', isNaN(maxScore) || maxScore <= 0);
+      toggleErr('eform-memo-err', !memo);
+
+      if (!valid) return;
+
+      const passingCutoff = cutoffRaw !== '' && !isNaN(parseFloat(cutoffRaw)) ? parseFloat(cutoffRaw) : null;
+      const targetScore = targetRaw !== '' && !isNaN(parseFloat(targetRaw)) ? parseFloat(targetRaw) : null;
+
+      if (id) {
+        const target = state.exams.find((item) => item.id === id);
+        if (target) {
+          target.university = university;
+          target.examType = examType;
+          target.year = year;
+          target.subject = subject;
+          target.score = score;
+          target.maxScore = maxScore;
+          target.passingCutoff = passingCutoff;
+          target.targetScore = targetScore;
+          target.memo = memo;
+
+          const resized = [];
+          for (let i = 1; i <= bigQCount; i++) {
+            const existing = (target.bigQuestions || []).find((q) => q.num === i);
+            resized.push(existing || { num: i, status: 'none', memo: '' });
+          }
+          target.bigQuestions = resized;
+
+          saveState();
+          closeExamFormModal();
+          renderApp();
+          showToast('過去問記録を更新しました');
+        }
+      } else {
+        const bigQuestions = [];
+        for (let i = 1; i <= bigQCount; i++) {
+          bigQuestions.push({ num: i, status: 'none', memo: '' });
+        }
+        state.exams.unshift({
+          id: 'e-' + Date.now(),
+          university,
+          examType,
+          year,
+          subject,
+          score,
+          maxScore,
+          passingCutoff,
+          targetScore,
+          memo,
+          bigQuestions
+        });
+        saveState();
+        closeExamFormModal();
+        renderApp();
+        showToast('過去問記録を追加しました');
+      }
+    }
+
+    function confirmDeleteExam() {
+      const ex = state.exams.find((e) => e.id === state.currentExamId);
+      if (!ex) return;
+      openConfirmDialog(
+        '過去問記録の削除',
+        `「${ex.university}（${ex.year}年 ${ex.subject}）」を削除しますか？`,
+        () => {
+          state.exams = state.exams.filter((e) => e.id !== state.currentExamId);
+          saveState();
+          closeExamFormModal();
+          backToExamsList();
+          renderApp();
+          showToast('過去問記録を削除しました');
+        }
+      );
+    }
+
+    // =========================================================================
+    // BACKUP, RESTORE & RESET
+    // =========================================================================
+    function openDataModal() {
+      document.getElementById('modal-data').classList.remove('hidden');
+    }
+
+    function closeDataModal() {
+      document.getElementById('modal-data').classList.add('hidden');
+    }
+
+    function exportJsonBackup() {
+      try {
+        const payload = {
+          app: 'STUDY LOG',
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          books: state.books,
+          exams: state.exams
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `study_log_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('JSONバックアップを書き出しました');
+      } catch (err) {
+        console.error('Export failed:', err);
+        showToast('書き出しに失敗しました', 'error');
+      }
+    }
+
+    function importJsonBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.target?.result || ''));
+          if (!parsed || !Array.isArray(parsed.books) || !Array.isArray(parsed.exams)) {
+            throw new Error('Invalid backup structure');
+          }
+          state.books = parsed.books;
+          state.exams = parsed.exams;
+          saveState();
+          closeDataModal();
+          navigateToTop();
+          showToast('バックアップから復元しました');
+        } catch (err) {
+          console.error('Import failed:', err);
+          showToast('有効なJSONバックアップファイルではありません', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function askLoadSampleData() {
+      openConfirmDialog(
+        'サンプルデータの読み込み',
+        '現在のデータを上書きして、サンプルの参考書・過去問データを読み込みますか？',
+        () => {
+          const sample = createSampleState();
+          state.books = sample.books;
+          state.exams = sample.exams;
+          saveState();
+          closeDataModal();
+          navigateToTop();
+          showToast('サンプルデータを読み込みました');
+        }
+      );
+    }
+
+    function askClearAllData() {
+      openConfirmDialog(
+        'すべてのデータを消去',
+        '参考書と過去問のデータをすべて削除して白紙に戻しますか？（必要なら先にJSON書き出しを行ってください）',
+        () => {
+          state.books = [];
+          state.exams = [];
+          saveState();
+          closeDataModal();
+          navigateToTop();
+          showToast('すべてのデータを消去しました');
+        }
+      );
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderApp();
+    });
+  </script>
+</body>
+</html>
